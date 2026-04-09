@@ -54,18 +54,18 @@ assembly:
 
 # -----------------------------------------------------------------------------
 # SECTION 5: Taxonomic Classification
-# Kraken2 answers the question: "Who is there?"
+# MetaPhlAn4 answers the question: "Who is there?"
+# Chosen over Kraken2 because it integrates natively with HUMAnN3 —
+# its output profile is used directly by HUMAnN3 to guide functional annotation.
 # -----------------------------------------------------------------------------
 taxonomy:
   enabled: true
-  tool: "kraken2"
-  db_path: "/databases/kraken2/standard"  # reference database path
-  confidence: 0.1              # 0.0 = most sensitive | 1.0 = most specific
+  tool: "metaphlan4"
+  db_path: "/databases/metaphlan4"    # MetaPhlAn4 marker gene database
   threads: 8
-  bracken:
-    enabled: true              # Bracken re-estimates species abundances from Kraken2
-    read_length: 150           # average read length of your sequencing run
-    level: "S"                 # S = Species | G = Genus | F = Family
+  tax_level: "Species"                # Species | Genus | Family
+  min_alignment_rate: 0.1             # discard samples with < 10% alignment rate
+  unknown_estimation: true            # estimate the unknown fraction of the sample
 
 # -----------------------------------------------------------------------------
 # SECTION 6: Functional Annotation
