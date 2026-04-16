@@ -45,7 +45,7 @@ qc:
 # MEGAHIT assembles quality-filtered reads into longer contigs.
 # -----------------------------------------------------------------------------
 assembly:
-  enabled: true
+  enabled: true                # False if use read based pipeline
   tool: "megahit"              # megahit | metaspades
   threads: 16
   memory_gb: 64                # RAM available for the assembler
