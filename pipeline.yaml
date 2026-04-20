@@ -84,20 +84,49 @@ functional:
 
 # -----------------------------------------------------------------------------
 # SECTION 7: AI Agents
-# Claude API settings for automated result interpretation.
+# Local Ollama agent
 # -----------------------------------------------------------------------------
 agents:
-  model: "claude-sonnet-4-20250514"
-  max_tokens: 4096
-  temperature: 0.2             # low = more deterministic and scientifically conservative
+  # Local Ollama agent —
+  ollama_host: "http://localhost:11434"
+  model: "deepseek-r1:8b"          # ~5.5GB VRAM — fits RTX 4060 8GB
+  temperature: 0.1                  # low = deterministic scientific output
+  max_tokens: 2048                  # concise responses save GPU cycles
+  context_window: 8192              # deepseek-r1:8b context size
+  gpu_layers: 35                    # offload all layers to RTX 4060
+
+  # Autonomous loop settings
+  autonomy:
+    max_iterations: 3               # maximum refinement cycles per sample
+    min_score: 0.75                 # minimum self-evaluation score (0.0-1.0)
+    stop_on_pass: true              # stop iterating once goal is achieved
+
   taxonomy_agent:
     enabled: true
-    top_n_taxa: 20             # analyse the top 20 most abundant taxa
-    alert_threshold: 0.05      # flag if a potentially pathogenic taxon exceeds 5% abundance
+    top_n_taxa: 20
+    alert_threshold: 0.05
+    # Goal defines what a GOOD interpretation must contain.
+    # The agent self-evaluates against these criteria after each response.
+    goal: >
+      The interpretation must: (1) identify and name the 3 most abundant
+      taxa with their percentages, (2) explicitly discuss the unknown
+      fraction and its ecological meaning, (3) identify at least one
+      ecological pattern or hypothesis, (4) flag any potentially
+      pathogenic taxa above the alert threshold, (5) be written in
+      clear scientific English without speculation beyond the data.
+
   functional_agent:
     enabled: true
-    top_n_pathways: 15         # analyse the top 15 most active pathways
+    top_n_pathways: 15
     focus_databases: ["KEGG", "COG"]
+    # Goal for functional interpretation
+    goal: >
+      The interpretation must: (1) identify the 3 most active metabolic
+      pathways with their abundance values, (2) discuss the biological
+      meaning of UNMAPPED and UNINTEGRATED fractions, (3) connect at
+      least one pathway to the taxonomic community if data allows,
+      (4) highlight any pathways relevant to biogeochemical cycling,
+      (5) be concise and grounded strictly in the provided data.
 
 # -----------------------------------------------------------------------------
 # SECTION 8: Reporting

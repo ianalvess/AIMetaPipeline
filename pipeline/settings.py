@@ -25,6 +25,7 @@ import yaml
 # Fields without a default value are mandatory — the loader will raise an
 # error immediately if they are missing.
 
+
 @dataclass
 class ProjectConfig:
     name: str
@@ -34,13 +35,11 @@ class ProjectConfig:
     log_dir: Path
     log_level: str = "INFO"
 
-
 @dataclass
 class InputConfig:
     raw_dir: Path
     paired_end: bool = True
     sample_sheet: Optional[Path] = None
-
 
 @dataclass
 class QCConfig:
@@ -54,7 +53,6 @@ class QCConfig:
     adapters: str = "TruSeq3-PE.fa"
     host_genome: Optional[str] = None
 
-
 @dataclass
 class AssemblyConfig:
     enabled: bool = True
@@ -64,20 +62,15 @@ class AssemblyConfig:
     min_contig_length: int = 500
     megahit_preset: str = "meta-sensitive"
 
-
 @dataclass
 class TaxonomyConfig:
     enabled: bool = True
     tool: str = "metaphlan4"
-    db_path: str = "/databases/metaphlan4"    # MetaPhlAn4 marker gene database
+    db_path: str = "/databases/metaphlan4"
     threads: int = 8
-    tax_level: str = "Species"                # Species | Genus | Family
-    min_alignment_rate: float = 0.1           # discard samples with < 10% alignment
-    unknown_estimation: bool = True           # estimate unknown fraction in the sample
-    # MetaPhlAn4 outputs a profile that HUMAnN3 reads directly — no conversion needed.
-    # This is the key integration: HUMAnN3 uses the taxonomic profile to focus
-    # its search only on organisms already detected, making annotation much faster.
-
+    tax_level: str = "Species"
+    min_alignment_rate: float = 0.1
+    unknown_estimation: bool = True
 
 @dataclass
 class FunctionalConfig:
@@ -88,12 +81,24 @@ class FunctionalConfig:
     threads: int = 8
     annotation: dict = field(default_factory=lambda: {"kegg": True, "cog": True, "go": True})
 
+@dataclass
+class AutonomyConfig:
+    max_iterations: int = 3
+    min_score: float = 0.75
+    stop_on_pass: bool = True
+
 
 @dataclass
 class TaxonomyAgentConfig:
     enabled: bool = True
     top_n_taxa: int = 20
     alert_threshold: float = 0.05
+    goal: str = (
+        "The interpretation must: (1) identify the 3 most abundant taxa "
+        "with percentages, (2) discuss the unknown fraction, "
+        "(3) identify one ecological pattern, (4) flag pathogens above "
+        "threshold, (5) be grounded strictly in the provided data."
+    )
 
 
 @dataclass
@@ -101,16 +106,26 @@ class FunctionalAgentConfig:
     enabled: bool = True
     top_n_pathways: int = 15
     focus_databases: List[str] = field(default_factory=lambda: ["KEGG", "COG"])
+    goal: str = (
+        "The interpretation must: (1) identify the 3 most active pathways "
+        "with abundance values, (2) discuss UNMAPPED/UNINTEGRATED fractions, "
+        "(3) connect pathways to taxonomy if possible, "
+        "(4) highlight biogeochemical cycling pathways, "
+        "(5) be concise and data-grounded."
+    )
 
 
 @dataclass
 class AgentsConfig:
-    model: str = "claude-sonnet-4-20250514"
-    max_tokens: int = 4096
-    temperature: float = 0.2
+    ollama_host: str = "http://localhost:11434"
+    model: str = "deepseek-r1:8b"
+    temperature: float = 0.1
+    max_tokens: int = 2048
+    context_window: int = 8192
+    gpu_layers: int = 35
+    autonomy: AutonomyConfig = field(default_factory=AutonomyConfig)
     taxonomy_agent: TaxonomyAgentConfig = field(default_factory=TaxonomyAgentConfig)
     functional_agent: FunctionalAgentConfig = field(default_factory=FunctionalAgentConfig)
-
 
 @dataclass
 class ReportingConfig:
@@ -119,21 +134,14 @@ class ReportingConfig:
     language: str = "en"
     template: Optional[str] = None
 
-
 @dataclass
 class ResourcesConfig:
     default_threads: int = 8
     default_memory_gb: int = 32
     tmp_dir: str = "/tmp/metagenomics"
 
-
 @dataclass
 class PipelineConfig:
-    """
-    Root config — contains all sections.
-    This is the single object passed around the entire pipeline.
-    Every module receives this and reads only what it needs.
-    """
     project: ProjectConfig
     input: InputConfig
     qc: QCConfig
@@ -145,107 +153,53 @@ class PipelineConfig:
     resources: ResourcesConfig
 
 
-# =============================================================================
-# LOADER — reads the YAML and returns a fully typed PipelineConfig
-# =============================================================================
-
 def load_config(config_path: str | Path = "config/pipeline.yaml") -> PipelineConfig:
-    """
-    Reads pipeline.yaml and returns a typed PipelineConfig object.
-
-    This is the only function the rest of the pipeline needs to call.
-    After this, everything is accessed via dot notation — no raw dicts anywhere.
-
-    Raises
-    ------
-    FileNotFoundError : if the YAML file does not exist
-    KeyError          : if a mandatory section is missing from the YAML
-    """
     config_path = Path(config_path)
-
     if not config_path.exists():
-        raise FileNotFoundError(
-            f"Config file not found: {config_path}\n"
-            f"Make sure pipeline.yaml exists before running the pipeline."
-        )
+        raise FileNotFoundError(f"Config file not found: {config_path}")
 
-    # yaml.safe_load reads the YAML and returns a plain Python dictionary.
-    # We use safe_load (not load) to prevent arbitrary code execution — a
-    # security best practice when loading any external file.
     with config_path.open() as f:
         raw: dict = yaml.safe_load(f)
 
-    # ------------------------------------------------------------------
-    # Build each dataclass from its corresponding YAML section.
-    # We convert strings to Path objects where needed.
-    # ------------------------------------------------------------------
-
     p = raw["project"]
     project = ProjectConfig(
-        name=p["name"],
-        version=p["version"],
-        description=p["description"],
-        output_dir=Path(p["output_dir"]),
-        log_dir=Path(p["log_dir"]),
+        name=p["name"], version=p["version"], description=p["description"],
+        output_dir=Path(p["output_dir"]), log_dir=Path(p["log_dir"]),
         log_level=p.get("log_level", "INFO"),
     )
-
     i = raw["input"]
     input_cfg = InputConfig(
-        raw_dir=Path(i["raw_dir"]),
-        paired_end=i.get("paired_end", True),
+        raw_dir=Path(i["raw_dir"]), paired_end=i.get("paired_end", True),
         sample_sheet=Path(i["sample_sheet"]) if i.get("sample_sheet") else None,
     )
-
-    # For sections with only optional fields we use .get() with an empty dict
-    # as fallback — this way the dataclass default values are used automatically.
     q = raw.get("qc", {})
     qc = QCConfig(**{k: v for k, v in q.items() if k in QCConfig.__dataclass_fields__})
-
     a = raw.get("assembly", {})
     assembly = AssemblyConfig(**{k: v for k, v in a.items() if k in AssemblyConfig.__dataclass_fields__})
-
     t = raw.get("taxonomy", {})
-    taxonomy = TaxonomyConfig(
-        **{k: v for k, v in t.items() if k in TaxonomyConfig.__dataclass_fields__}
-    )
-
+    taxonomy = TaxonomyConfig(**{k: v for k, v in t.items() if k in TaxonomyConfig.__dataclass_fields__})
     fn = raw.get("functional", {})
-    functional = FunctionalConfig(
-        **{k: v for k, v in fn.items() if k in FunctionalConfig.__dataclass_fields__}
-    )
-
+    functional = FunctionalConfig(**{k: v for k, v in fn.items() if k in FunctionalConfig.__dataclass_fields__})
     ag = raw.get("agents", {})
     tax_ag_raw = ag.pop("taxonomy_agent", {})
     func_ag_raw = ag.pop("functional_agent", {})
+    autonomy_raw = ag.pop("autonomy", {})
     agents = AgentsConfig(
-        **{k: v for k, v in ag.items() if k in AgentsConfig.__dataclass_fields__ and k not in ("taxonomy_agent", "functional_agent")},
-        taxonomy_agent=TaxonomyAgentConfig(**tax_ag_raw) if tax_ag_raw else TaxonomyAgentConfig(),
-        functional_agent=FunctionalAgentConfig(**func_ag_raw) if func_ag_raw else FunctionalAgentConfig(),
+        **{k: v for k, v in ag.items() if k in AgentsConfig.__dataclass_fields__ and k not in ("taxonomy_agent", "functional_agent", "autonomy")},
+        autonomy=AutonomyConfig(**autonomy_raw) if autonomy_raw else AutonomyConfig(),
+        taxonomy_agent=TaxonomyAgentConfig(**{k: v for k, v in tax_ag_raw.items() if k in TaxonomyAgentConfig.__dataclass_fields__}) if tax_ag_raw else TaxonomyAgentConfig(),
+        functional_agent=FunctionalAgentConfig(**{k: v for k, v in func_ag_raw.items() if k in FunctionalAgentConfig.__dataclass_fields__}) if func_ag_raw else FunctionalAgentConfig(),
     )
-
     rep = raw.get("reporting", {})
-    reporting = ReportingConfig(
-        **{k: v for k, v in rep.items() if k in ReportingConfig.__dataclass_fields__}
-    )
-
+    reporting = ReportingConfig(**{k: v for k, v in rep.items() if k in ReportingConfig.__dataclass_fields__})
     res = raw.get("resources", {})
-    resources = ResourcesConfig(
-        **{k: v for k, v in res.items() if k in ResourcesConfig.__dataclass_fields__}
-    )
+    resources = ResourcesConfig(**{k: v for k, v in res.items() if k in ResourcesConfig.__dataclass_fields__})
 
-    # Ensure output directories exist before the pipeline starts running.
     project.output_dir.mkdir(parents=True, exist_ok=True)
     project.log_dir.mkdir(parents=True, exist_ok=True)
 
     return PipelineConfig(
-        project=project,
-        input=input_cfg,
-        qc=qc,
-        assembly=assembly,
-        taxonomy=taxonomy,
-        functional=functional,
-        agents=agents,
-        reporting=reporting,
-        resources=resources,
+        project=project, input=input_cfg, qc=qc, assembly=assembly,
+        taxonomy=taxonomy, functional=functional, agents=agents,
+        reporting=reporting, resources=resources,
     )
