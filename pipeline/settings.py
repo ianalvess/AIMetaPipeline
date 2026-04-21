@@ -106,8 +106,10 @@ class FunctionalAgentConfig:
     enabled: bool = True
     top_n_pathways: int = 15
     focus_databases: List[str] = field(default_factory=lambda: ["KEGG", "COG"])
+    abundance_threshold: float = 10.0
+    coverage_threshold: float = 0.5
     goal: str = (
-        "The interpretation must: (1) identify the 3 most active pathways "
+        "The interpretation must: (1) identify the 3 most active and reliable pathways (high abundance AND high coverage)"
         "with abundance values, (2) discuss UNMAPPED/UNINTEGRATED fractions, "
         "(3) connect pathways to taxonomy if possible, "
         "(4) highlight biogeochemical cycling pathways, "
