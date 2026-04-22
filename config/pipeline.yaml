@@ -108,7 +108,7 @@ agents:
     # Goal defines what a GOOD interpretation must contain.
     # The agent self-evaluates against these criteria after each response.
     goal: >
-      The interpretation must: (1) identify and name the 3 most abundant
+      The interpretation must: (1) identify and name the 10 most abundant
       taxa with their percentages, (2) explicitly discuss the unknown
       fraction and its ecological meaning, (3) identify at least one
       ecological pattern or hypothesis, (4) flag any potentially
@@ -121,7 +121,7 @@ agents:
     focus_databases: ["KEGG", "COG"]
     # Goal for functional interpretation
     goal: >
-      The interpretation must: (1) identify the 3 most active metabolic
+      The interpretation must: (1) identify the 10 most active metabolic
       pathways with their abundance values, (2) discuss the biological
       meaning of UNMAPPED and UNINTEGRATED fractions, (3) connect at
       least one pathway to the taxonomic community if data allows,
