@@ -197,7 +197,10 @@ class TaxonomyModule(BaseModule):
             "--output_file", str(profile_path),
             "--bowtie2out", str(bowtie2_path),
             "--bowtie2db", self.tax_cfg.db_path,
-            "--index", "latest",
+            "--index", "mpa_vJan25_CHOCOPhlAnSGB_202503",
+            # Explicit index name — more reliable than "latest"
+            # which can fail if mpa_latest symlink is missing.
+            # Update this when a new database version is installed.
             "--tax_level", self.tax_cfg.tax_level[0].lower(),
             # MetaPhlAn4 uses single-letter codes: s=species, g=genus, f=family
             # tax_level[0].lower() converts "Species" → "s", "Genus" → "g"
