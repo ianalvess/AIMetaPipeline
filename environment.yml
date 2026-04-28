@@ -2,6 +2,15 @@ name: MetagenomicsPipeline
 # =============================================================================
 # Metagenomics Pipeline — Conda Environment
 # =============================================================================
+# Tested on: Ubuntu 22.04 / WSL2 (Windows Subsystem for Linux)
+# Not compatible with native Windows — bioinformatic tools require Linux/macOS.
+#
+# Setup:
+#   conda env create -f environment.yml
+#   conda activate MetagenomicsPipeline
+#
+# Update (after changes to this file):
+#   conda env update -f environment.yml --prune
 
 channels:
   - conda-forge
@@ -9,24 +18,73 @@ channels:
   - defaults
 
 dependencies:
+  # ---------------------------------------------------------------------------
+  # Python
+  # ---------------------------------------------------------------------------
   - python=3.12
-  - fastqc=0.12.1
-  - trimmomatic=0.39
-  - megahit=1.2.9
-  - metaphlan=4.1.1
-  - humann=3.9
-  - bowtie2=2.5.3
-  - samtools=1.19
-  - biopython=1.83
+
+  # ---------------------------------------------------------------------------
+  # Bioinformatic tools
+  # ---------------------------------------------------------------------------
+  - fastqc=0.12.1           # read quality reports
+  - trimmomatic=0.39         # adapter trimming + quality filtering
+  - megahit=1.2.9            # metagenomic assembly
+  - metaphlan=4.1.1          # taxonomic classification (marker gene-based)
+  - humann=3.9               # functional annotation (pathway abundance)
+  - bowtie2=2.5.3            # short read aligner (MetaPhlAn4 dependency)
+  - samtools=1.19            # SAM/BAM file manipulation
+
+  # ---------------------------------------------------------------------------
+  # Python — bioinformatics
+  # ---------------------------------------------------------------------------
+  - biopython=1.83           # sequence parsing utilities
+
+  # ---------------------------------------------------------------------------
+  # Python — data and visualisation
+  # ---------------------------------------------------------------------------
   - pandas=2.2
   - numpy=1.26
-  - matplotlib=3.8
+  - matplotlib=3.8           # chart generation (embedded in HTML reports)
   - seaborn=0.13
-  - pyyaml=6.0
-  - jinja2=3.1
-  - markdown
+
+  # ---------------------------------------------------------------------------
+  # Python — pipeline and configuration
+  # ---------------------------------------------------------------------------
+  - pyyaml=6.0               # pipeline.yaml loader
+
+  # ---------------------------------------------------------------------------
+  # Python — reporting
+  # ---------------------------------------------------------------------------
+  - jinja2=3.1               # HTML template rendering
+  - markdown                 # Markdown → HTML conversion (AI interpretations)
+
+  # ---------------------------------------------------------------------------
+  # Python — code quality (development)
+  # ---------------------------------------------------------------------------
   - pytest
   - pytest-cov
+
+  # ---------------------------------------------------------------------------
+  # Pip — packages not available on conda
+  # ---------------------------------------------------------------------------
   - pip
   - pip:
-    - weasyprint>=61.0
+    - weasyprint>=61.0       # HTML → PDF conversion
+
+# =============================================================================
+# Post-installation steps (run manually after conda env create):
+# =============================================================================
+#
+# 1. Install Ollama (AI inference server):
+#    curl -fsSL https://ollama.com/install.sh | sh
+#    ollama pull deepseek-r1:8b
+#
+# 2. MetaPhlAn4 database — verify it was installed automatically:
+#    ls ~/miniconda3/envs/MetagenomicsPipeline/lib/python3.12/site-packages/metaphlan/metaphlan_databases/
+#    If empty: metaphlan --install --bowtie2db ~/databases/metaphlan4
+#
+# 3. HUMAnN3 databases (~35 GB total):
+#    humann_databases --download chocophlan full ~/databases/chocophlan
+#    humann_databases --download uniref uniref90_diamond ~/databases/uniref90
+#
+# 4. Update paths in config/pipeline.yaml to match your database locations.
