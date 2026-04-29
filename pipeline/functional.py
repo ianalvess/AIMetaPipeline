@@ -327,7 +327,7 @@ class FunctionalModule(BaseModule):
         if pathcoverage.exists():
             with open(pathcoverage, encoding="utf-8") as f:
                 for line in f:
-                    if lise.startswith("#"):
+                    if line.startswith("#"):
                         continue
                     parts = line.strip().split("\t")
                     if len(parts) >= 2 and "|" not in parts[0]:
