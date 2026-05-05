@@ -179,7 +179,7 @@ class TestBaseAgent:
         log = agent.get_audit_log()
         assert len(log) == 1
         assert log[0]["iteration"] == 1
-        assert log[0]["score"] == 0.85
+        assert log[0]["self_evaluation"]["score"] == 0.85
         assert log[0]["self_evaluation"]["goal_achieved"] is True
 
     def test_audit_log_goal_not_achieved_below_threshold(self, config, mock_ollama):
