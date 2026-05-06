@@ -57,8 +57,8 @@ class QCConfig:
 class AssemblyConfig:
     enabled: bool = True
     tool: str = "megahit"
-    threads: int = 16
-    memory_gb: int = 64
+    threads: int = 8
+    memory_gb: int = 12
     min_contig_length: int = 500
     megahit_preset: str = "meta-sensitive"
 

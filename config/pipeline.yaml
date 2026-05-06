@@ -27,8 +27,8 @@ qc:
 assembly:
   enabled: true
   tool: "megahit"
-  threads: 16
-  memory_gb: 64
+  threads: 8
+  memory_gb: 12
   min_contig_length: 500
   megahit_preset: "meta-sensitive"
 

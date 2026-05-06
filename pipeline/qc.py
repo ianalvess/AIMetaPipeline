@@ -301,13 +301,7 @@ class QCModule(BaseModule):
         self._run_command(cmd, sid)
         return trimmed
 
-    def _write_clean_manifest(
-        self,
-        sid: str,
-        r1: Path,
-        r2: Path | None,
-        out_dir: Path,
-    ) -> None:
+    def _write_clean_manifest(self, sid, r1, r2, out_dir):
         """
         Writes a TSV file recording the paths of the cleaned reads.
 
@@ -325,10 +319,8 @@ class QCModule(BaseModule):
           sample_id    R1                              R2
           sample_001   data/results/qc/sample_001/...  data/results/qc/...
         """
-        manifest_path = out_dir / "clean_reads.tsv"
 
+        manifest_path = out_dir / "clean_reads.tsv"
         with open(manifest_path, "w", encoding="utf-8") as f:
             f.write("sample_id\tR1\tR2\n")
-            f.write(f"{sid}\t{r1}\t{r2 if r2 else ''}\n")
-
-        self.logger.debug(f"  [{sid}] Clean reads manifest written: {manifest_path}")
+            f.write(f"{sid}\t{r1.resolve()}\t{r2.resolve() if r2 else ''}\n")
