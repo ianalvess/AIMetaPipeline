@@ -321,7 +321,7 @@ class TestTaxonomyAgent:
     ):
         """
         _build_user_message produces a formatted table with clean species names.
-        MetaPhlAn4 prefixes (s__) and underscores are removed.
+        MetaPhlAn prefixes (s__) and underscores are removed.
         """
         mock_ollama()
         from agents.taxonomy_agent import TaxonomyAgent
@@ -330,7 +330,7 @@ class TestTaxonomyAgent:
         data = agent._read_taxonomy_summary(taxonomy_summary)
         msg = agent._build_user_message(data, "Sample ID: sample_001")
 
-        # Clean names — no MetaPhlAn4 prefixes or underscores
+        # Clean names — no MetaPhlAn prefixes or underscores
         assert "Lactobacillus acidophilus" in msg
         assert "s__Lactobacillus_acidophilus" not in msg
 
