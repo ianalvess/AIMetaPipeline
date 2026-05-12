@@ -21,7 +21,7 @@ dependencies:
   # ---------------------------------------------------------------------------
   # Python
   # ---------------------------------------------------------------------------
-  - python=3.12
+  - python=3.10
 
   # ---------------------------------------------------------------------------
   # Bioinformatic tools
@@ -29,7 +29,7 @@ dependencies:
   - fastqc=0.12.1           # read quality reports
   - trimmomatic=0.39         # adapter trimming + quality filtering
   - megahit=1.2.9            # metagenomic assembly
-  - metaphlan=4.1.1          # taxonomic classification (marker gene-based)
+  - metaphlan=3.0.14         # taxonomic classification (marker gene-based)
   - humann=3.9               # functional annotation (pathway abundance)
   - bowtie2=2.5.3            # short read aligner (MetaPhlAn4 dependency)
   - samtools=1.19            # SAM/BAM file manipulation
@@ -69,7 +69,7 @@ dependencies:
   # ---------------------------------------------------------------------------
   - pip
   - pip:
-    - weasyprint>=61.0       # HTML → PDF conversion
+    - weasyprint>=68.0       # HTML → PDF conversion
 
 # =============================================================================
 # Post-installation steps (run manually after conda env create):
@@ -79,12 +79,12 @@ dependencies:
 #    curl -fsSL https://ollama.com/install.sh | sh
 #    ollama pull deepseek-r1:8b
 #
-# 2. MetaPhlAn4 database — verify it was installed automatically:
+# 2. MetaPhlAn3 database — verify it was installed automatically:
 #    ls ~/miniconda3/envs/MetagenomicsPipeline/lib/python3.12/site-packages/metaphlan/metaphlan_databases/
 #    If empty: metaphlan --install --bowtie2db ~/databases/metaphlan4
 #
-# 3. HUMAnN3 databases (~35 GB total):
+# 3. HUMAnN3 databases:
 #    humann_databases --download chocophlan full ~/databases/chocophlan
-#    humann_databases --download uniref uniref90_diamond ~/databases/uniref90
+#    humann_databases --download uniref uniref90_diamond ~/databases/uniref90_ec_filtered
 #
 # 4. Update paths in config/pipeline.yaml to match your database locations.
