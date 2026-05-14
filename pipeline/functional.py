@@ -11,8 +11,8 @@
 #     - Pathway abundance: how active each metabolic pathway is
 #     - Pathway coverage : what fraction of each pathway is present
 #
-#   The key integration with MetaPhlAn4:
-#     HUMAnN3 reads the MetaPhlAn4 taxonomic profile and fetches only
+#   The key integration with MetaPhlAn:
+#     HUMAnN3 reads the MetaPhlAn taxonomic profile and fetches only
 #     the reference genomes of detected species. This focuses the search
 #     and reduces computation from days to hours.
 #
@@ -39,7 +39,7 @@ class FunctionalModule(BaseModule):
     """
     Functional annotation module using HUMAnN3.
 
-    Reads clean reads and the MetaPhlAn4 profile, runs HUMAnN3,
+    Reads clean reads and the MetaPhlAn profile, runs HUMAnN3,
     and produces pathway abundance tables for the AI reporting agent.
     """
 
@@ -58,7 +58,7 @@ class FunctionalModule(BaseModule):
 
         Steps:
           1. Read clean reads paths from QCModule manifest
-          2. Read MetaPhlAn4 profile path from TaxonomyModule output
+          2. Read MetaPhlAn profile path from TaxonomyModule output
           3. Run HUMAnN3 — produces gene families and pathway tables
           4. Write a simplified functional summary for the AI agent
         """
@@ -71,11 +71,11 @@ class FunctionalModule(BaseModule):
         r1, r2 = self._read_clean_manifest(sid)
 
         # ------------------------------------------------------------------
-        # Step 2: Read the MetaPhlAn4 profile from TaxonomyModule.
+        # Step 2: Read the MetaPhlAn profile from TaxonomyModule.
         # HUMAnN3 uses this to focus its search on detected species only.
-        # This is the native integration between MetaPhlAn4 and HUMAnN3.
+        # This is the native integration between MetaPhlAn and HUMAnN3.
         # ------------------------------------------------------------------
-        self.logger.info(f"  [{sid}] Reading MetaPhlAn4 profile...")
+        self.logger.info(f"  [{sid}] Reading MetaPhlAn profile...")
         metaphlan_profile = self._get_metaphlan_profile(sid)
 
         # ------------------------------------------------------------------
@@ -142,14 +142,14 @@ class FunctionalModule(BaseModule):
 
     def _get_metaphlan_profile(self, sid: str) -> Path:
         """
-        Returns the path to the MetaPhlAn4 profile produced by TaxonomyModule.
+        Returns the path to the MetaPhlAn profile produced by TaxonomyModule.
 
         This is the integration point between taxonomy and functional annotation.
         HUMAnN3 reads this file to know which species are present and then
         fetches only the relevant reference genomes for alignment.
 
         Why does this matter?
-          Without the MetaPhlAn4 profile, HUMAnN3 would align against ALL
+          Without the MetaPhlAn profile, HUMAnN3 would align against ALL
           known reference sequences — a process that takes days.
           With the profile, it only aligns against detected species — hours.
 
@@ -166,12 +166,12 @@ class FunctionalModule(BaseModule):
 
         if not profile.exists():
             raise FileNotFoundError(
-                f"MetaPhlAn4 profile not found for sample '{sid}'.\n"
+                f"MetaPhlAn profile not found for sample '{sid}'.\n"
                 f"Expected at: {profile}\n"
                 f"Run the taxonomy step first: python main.py --steps taxonomy"
             )
 
-        self.logger.debug(f"  [{sid}] MetaPhlAn4 profile: {profile}")
+        self.logger.debug(f"  [{sid}] MetaPhlAn profile: {profile}")
         return profile
 
     def _run_humann3(
@@ -187,7 +187,7 @@ class FunctionalModule(BaseModule):
 
         HUMAnN3 internally runs three steps:
           1. Nucleotide search  : aligns reads against ChocoPhlAn database
-                                  using the species detected by MetaPhlAn4
+                                  using the species detected by MetaPhlAn
           2. Translated search  : aligns unmapped reads against UniRef90
                                   using Diamond (protein-level search)
           3. Pathway mapping    : maps gene families to metabolic pathways
@@ -201,7 +201,7 @@ class FunctionalModule(BaseModule):
         Key parameters:
           --input             : reads input (R1 only — HUMAnN3 handles paired)
           --output            : output directory
-          --taxonomic-profile : MetaPhlAn4 profile (the integration point)
+          --taxonomic-profile : MetaPhlAn profile (the integration point)
           --nucleotide-database: ChocoPhlAn database path
           --protein-database  : UniRef90 database path
           --threads           : parallel threads
@@ -215,7 +215,7 @@ class FunctionalModule(BaseModule):
         Parameters
         ----------
         r1, r2           : clean reads paths
-        metaphlan_profile: path to MetaPhlAn4 TSV profile
+        metaphlan_profile: path to MetaPhlAn TSV profile
         output_dir       : data/results/functional/<sample_id>/
         sid              : sample ID for logging
         """
@@ -226,17 +226,14 @@ class FunctionalModule(BaseModule):
 
         cmd = [
             "humann",
-            "--input", str(r1),
-            "--output", str(output_dir),
-            "--taxonomic-profile", str(metaphlan_profile),
+            "--input", str(r1.resolve()),
+            "--output", str(output_dir.resolve()),
+            "--taxonomic-profile", str(metaphlan_profile.resolve()),
             "--nucleotide-database", self.func_cfg.nucleotide_db,
             "--protein-database", self.func_cfg.protein_db,
             "--threads", str(self.func_cfg.threads),
             "--output-basename", sid,
-            # Output files will be named:
-            #   <sid>_genefamilies.tsv
-            #   <sid>_pathabundance.tsv
-            #   <sid>_pathcoverage.tsv
+
         ]
 
         self._run_command(cmd, sid)
