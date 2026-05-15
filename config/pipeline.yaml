@@ -34,18 +34,19 @@ assembly:
 
 taxonomy:
   enabled: true
-  tool: "metaphlan4"
-  db_path: "/home/ian_machado/miniconda3/envs/MetagenomicsPipeline/lib/python3.12/site-packages/metaphlan/metaphlan_databases"
+  tool: "metaphlan"
+  db_path: "/home/ian_machado/databases/metaphlan"
+  db_index: "mpa_vJun23_CHOCOPhlAnSGB_202307"
   threads: 8
-  tax_level: "Species"
+  tax_level: "All"
   min_alignment_rate: 0.1
-  unknown_estimation: true
+  unknown_estimation: True
 
 functional:
   enabled: true
-  tool: "humann3"
-  nucleotide_db: "/home/ian_machado/databases/chocophlan"
-  protein_db: "/home/ian_machado/databases/uniref90"
+  tool: "humann"
+  protein_db: "/home/ian_machado/databases/humann/uniref/uniref90_201901b_ec_filtered"
+  nucleotide_db: "/home/ian_machado/databases/humann/chocophlan"
   threads: 8
   annotation:
     kegg: true
