@@ -65,8 +65,9 @@ class AssemblyConfig:
 @dataclass
 class TaxonomyConfig:
     enabled: bool = True
-    tool: str = "metaphlan4"
-    db_path: str = "/databases/metaphlan4"
+    tool: str = "metaphlan3"
+    db_path: str = "/databases/metaphlan"
+    db_index: str = "mpa_v31_CHOCOPhlAn_201901"
     threads: int = 8
     tax_level: str = "Species"
     min_alignment_rate: float = 0.1
@@ -76,8 +77,8 @@ class TaxonomyConfig:
 class FunctionalConfig:
     enabled: bool = True
     tool: str = "humann3"
-    nucleotide_db: str = "/databases/chocophlan"
-    protein_db: str = "/databases/uniref90"
+    nucleotide_db: str = "/databases/humann/chocophlan"
+    protein_db: str = "/databases/humann/uniref90"
     threads: int = 8
     annotation: dict = field(default_factory=lambda: {"kegg": True, "cog": True, "go": True})
 
