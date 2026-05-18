@@ -7,7 +7,7 @@
 #   HUMAnN3 answers the second question: WHAT ARE THEY DOING?
 #
 #   HUMAnN3 quantifies:
-#     - Gene families    : specific genes present in the community (UniRef90)
+#     - Gene families    : specific genes present in the community (uniref90_201901b_ec_filtered)
 #     - Pathway abundance: how active each metabolic pathway is
 #     - Pathway coverage : what fraction of each pathway is present
 #
@@ -110,7 +110,7 @@ class FunctionalModule(BaseModule):
     def _read_clean_manifest(self, sid: str) -> tuple[Path, Path | None]:
         """
         Reads the clean_reads.tsv written by QCModule.
-        Same pattern used by AssemblyModule and TaxonomyModule.
+        Same pattern used by TaxonomyModule.
         """
         manifest = (
             self.config.project.output_dir
@@ -221,9 +221,6 @@ class FunctionalModule(BaseModule):
         """
         self._check_tool("humann")
 
-        # HUMAnN3 executable is called "humann" (not "humann3")
-        # The tool writes output files with fixed names to the output directory
-
         cmd = [
             "humann",
             "--input", str(r1.resolve()),
@@ -319,7 +316,6 @@ class FunctionalModule(BaseModule):
         pathcoverage = output_dir / "pathcoverage.tsv"
 
         # Build a coverage lookup dictionary from pathcoverage.tsv
-        # so we can add coverage values to the summary
         coverage_lookup: dict[str, float] = {}
         if pathcoverage.exists():
             with open(pathcoverage, encoding="utf-8") as f:
