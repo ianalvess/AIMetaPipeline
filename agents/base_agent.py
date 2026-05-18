@@ -3,7 +3,7 @@
 # Autonomous local AI agent using Ollama.
 #
 # Architecture:
-#   - Zero cost: runs 100% locally via Ollama on your RTX 4060 8GB
+#   - Zero cost: runs 100% locally via Ollama
 #   - Zero internet: all inference happens on localhost:11434
 #   - Autonomous: self-evaluates output against a user-defined goal
 #   - Iterative: refines response until goal is met or max_iterations reached
