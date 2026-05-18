@@ -46,15 +46,6 @@ class TestLoadConfig:
         assert config.qc.sliding_window == "4:15"
         assert config.qc.host_genome is None
 
-    def test_assembly_section(self, config):
-        """Assembly configuration is correctly parsed."""
-        assert config.assembly.enabled is True
-        assert config.assembly.tool == "megahit"
-        assert config.assembly.threads == 4
-        assert config.assembly.memory_gb == 8
-        assert config.assembly.min_contig_length == 500
-        assert config.assembly.megahit_preset == "meta-sensitive"
-
     def test_taxonomy_section(self, config):
         """Taxonomy configuration is correctly parsed."""
         assert config.taxonomy.enabled is True

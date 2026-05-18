@@ -174,35 +174,6 @@ class TestReportGenerator:
     # Data readers
     # ------------------------------------------------------------------
 
-    def test_reads_assembly_stats(self, config, tmp_path, assembly_stats):
-        """Assembly stats are correctly read into a dict."""
-        from reporting.report_generator import ReportGenerator
-
-        config.project.output_dir = tmp_path / "data" / "results"
-        gen = ReportGenerator(config)
-        gen.results_dir = tmp_path / "data" / "results"
-
-        stats = gen._read_assembly_stats("sample_001")
-
-        assert stats["n50_bp"] == "12450"
-        assert stats["contigs_kept"] == "1423"
-        assert stats["total_length_bp"] == "4523100"
-
-    def test_assembly_stats_returns_empty_if_missing(self, config, tmp_path):
-        """
-        Returns empty dict when assembly was skipped or not run.
-        The report simply omits the assembly section in this case.
-        """
-        from reporting.report_generator import ReportGenerator
-
-        config.project.output_dir = tmp_path / "data" / "results"
-        gen = ReportGenerator(config)
-        gen.results_dir = tmp_path / "data" / "results"
-
-        stats = gen._read_assembly_stats("sample_nonexistent")
-
-        assert stats == {}
-
     def test_reads_taxonomy_summary_raw(self, config, tmp_path, taxonomy_summary):
         """Taxonomy summary is correctly read as a list of dicts."""
         from reporting.report_generator import ReportGenerator

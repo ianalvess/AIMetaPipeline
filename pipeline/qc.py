@@ -117,7 +117,7 @@ class QCModule(BaseModule):
         # Step 4: Write the checkpoint file.
         # This file serves two purposes:
         #   a) Checkpoint: tells _already_done() this sample is complete
-        #   b) Handoff: tells AssemblyModule where the clean reads are
+        #   b) Handoff: tells where the clean reads are
         # ------------------------------------------------------------------
         self._write_clean_manifest(sid, trimmed_r1, trimmed_r2, output_dir)
 
@@ -198,8 +198,8 @@ class QCModule(BaseModule):
           Adapters are removed first because they are at the ends of reads.
           Then quality trimming removes any remaining low-quality bases.
           Finally, reads that became too short are discarded entirely —
-          very short reads provide almost no useful information for assembly
-          or taxonomic classification.
+          very short reads provide almost no useful information for
+          taxonomic classification.
 
         Parameters
         ----------
@@ -273,7 +273,6 @@ class QCModule(BaseModule):
 
         self._run_command(cmd, sid)
 
-        # Return only the paired outputs — these go to AssemblyModule
         return r1_paired, r2_paired
 
     def _trimmomatic_se(self, r1: Path, out_dir: Path, sid: str) -> Path:
@@ -304,16 +303,6 @@ class QCModule(BaseModule):
     def _write_clean_manifest(self, sid, r1, r2, out_dir):
         """
         Writes a TSV file recording the paths of the cleaned reads.
-
-        This file is the handoff mechanism between QCModule and AssemblyModule.
-        Instead of AssemblyModule knowing where QC writes its files
-        (which would create tight coupling between modules), it simply
-        reads this manifest to find the clean reads.
-
-        This decoupling means:
-          - QC can change its internal folder structure without breaking Assembly
-          - Assembly does not need to know anything about how QC works
-          - The manifest is also human-readable — useful for debugging
 
         File format (TSV):
           sample_id    R1                              R2
