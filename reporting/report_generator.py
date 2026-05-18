@@ -3,13 +3,12 @@
 # Generates scientific reports from pipeline results and AI interpretations.
 #
 # Flow:
-#   1. Read assembly_stats.tsv     → numeric assembly metrics
-#   2. Run TaxonomyAgent           → Markdown interpretation
-#   3. Run FunctionalAgent         → Markdown interpretation
-#   4. Convert Markdown → HTML     → via Python markdown library
-#   5. Render HTML template        → via Jinja2
-#   6. Convert HTML → PDF          → via WeasyPrint (optional)
-#   7. Save audit logs             → JSON for reproducibility
+#   1. Run TaxonomyAgent           → Markdown interpretation
+#   2. Run FunctionalAgent         → Markdown interpretation
+#   3. Convert Markdown → HTML     → via Python markdown library
+#   4. Render HTML template        → via Jinja2
+#   5. Convert HTML → PDF          → via WeasyPrint (optional)
+#   6. Save audit logs             → JSON for reproducibility
 #
 # Why Jinja2 for templating?
 #   Separates HTML structure from Python logic.
@@ -110,17 +109,15 @@ class ReportGenerator:
         Generates the full report for a single sample.
 
         Steps:
-          1. Read assembly statistics (numeric data)
-          2. Run TaxonomyAgent (AI interpretation)
-          3. Run FunctionalAgent (AI interpretation)
-          4. Assemble and render the HTML report
-          5. Convert to PDF if configured
-          6. Save AI audit logs
+          1. Run TaxonomyAgent (AI interpretation)
+          2. Run FunctionalAgent (AI interpretation)
+          3. Assemble and render the HTML report
+          4. Convert to PDF if configured
+          5. Save AI audit logs
         """
         # ------------------------------------------------------------------
         # Step 1: Read numeric results from bioinformatic modules
         # ------------------------------------------------------------------
-        assembly_stats = self._read_assembly_stats(sample_id)
         taxonomy_summary = self._read_taxonomy_summary_raw(sample_id)
         functional_summary = self._read_functional_summary_raw(sample_id)
 
@@ -151,7 +148,6 @@ class ReportGenerator:
             "project_version":      self.config.project.version,
             "generated_at":         datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "pipeline_description": self.config.project.description,
-            "assembly_stats":       assembly_stats,
             "taxonomy_summary":     taxonomy_summary,
             "functional_summary":   functional_summary,
             "tax_interpretation":   self._markdown_to_html(tax_interpretation),
@@ -194,33 +190,6 @@ class ReportGenerator:
     # ==========================================================================
     # DATA READERS
     # ==========================================================================
-
-    def _read_assembly_stats(self, sample_id: str) -> dict:
-        """
-        Reads assembly_stats.tsv from AssemblyModule output.
-
-        Returns a dict with all assembly metrics, or empty dict
-        if assembly was not run (assembly.enabled: false in config).
-        """
-        stats_path = (
-            self.results_dir / "assembly" / sample_id / "assembly_stats.tsv"
-        )
-
-        if not stats_path.exists():
-            self.logger.debug(
-                f"  [{sample_id}] No assembly stats found — "
-                f"assembly may have been skipped."
-            )
-            return {}
-
-        stats = {}
-        with open(stats_path, encoding="utf-8") as f:
-            reader = csv.DictReader(f, delimiter="\t")
-            for row in reader:
-                # TSV has two columns: metric and value
-                stats[row["metric"]] = row["value"]
-
-        return stats
 
     def _read_taxonomy_summary_raw(self, sample_id: str) -> list[dict]:
         """
@@ -338,7 +307,6 @@ class ReportGenerator:
         Uses either a custom template from config or the built-in template.
         The built-in template is a complete scientific report with:
           - Project metadata header
-          - Assembly statistics table
           - Taxonomic profile table + AI interpretation
           - Functional profile table + AI interpretation
           - Methods section (AI model, parameters, audit reference)
@@ -451,7 +419,7 @@ class ReportGenerator:
         # ------------------------------------------------------------------
         # Build the chart
         # ------------------------------------------------------------------
-        fig, ax = plt.subplots(figsize=(10, 2.2))
+        fig, ax = plt.subplots(figsize=(10, 3.5))
         fig.patch.set_facecolor("white")
 
         left = 0.0
@@ -820,25 +788,6 @@ class ReportGenerator:
   </div>
   <div class="meta" style="margin-top:4px;">{{ pipeline_description }}</div>
 </div>
-
-<!-- ===== ASSEMBLY STATISTICS ===== -->
-{% if assembly_stats %}
-<h2>Assembly Statistics</h2>
-<div class="stats-grid">
-  <div class="stat-card">
-    <div class="value">{{ assembly_stats.get('contigs_kept', 'N/A') }}</div>
-    <div class="label">Contigs (filtered)</div>
-  </div>
-  <div class="stat-card">
-    <div class="value">{{ assembly_stats.get('n50_bp', 'N/A') }}</div>
-    <div class="label">N50 (bp)</div>
-  </div>
-  <div class="stat-card">
-    <div class="value">{{ assembly_stats.get('total_length_bp', 'N/A') }}</div>
-    <div class="label">Total length (bp)</div>
-  </div>
-</div>
-{% endif %}
 
 <!-- ===== TAXONOMIC PROFILE ===== -->
 <h2>Taxonomic Classification</h2>
