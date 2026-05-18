@@ -4,7 +4,7 @@
 #
 # Design pattern: Template Method
 #   - BaseModule defines the skeleton: validate → run → log
-#   - Subclasses (QCModule, AssemblyModule, etc.) implement only
+#   - Subclasses (QCModule, etc.) implement only
 #     what is specific to each tool
 #   - All shared logic lives here once — never duplicated
 
@@ -25,7 +25,7 @@ class BaseModule(ABC):
     """
     Abstract base class for all pipeline modules.
 
-    Every bioinformatic module (QC, Assembly, Taxonomy, Functional)
+    Every bioinformatic module (QC, Taxonomy, Functional)
     inherits from here and gets the following for free:
       - Consistent logging across all modules
       - Sample loading from the sample sheet
@@ -44,7 +44,7 @@ class BaseModule(ABC):
         ----------
         config      : the full pipeline configuration object
         module_name : used for logging and naming the output directory
-                      e.g. "qc", "assembly", "taxonomy", "functional"
+                      e.g. "qc", "taxonomy", "functional"
         """
         self.config = config
         self.module_name = module_name
@@ -58,7 +58,6 @@ class BaseModule(ABC):
         )
 
         # Each module writes its results to its own subdirectory:
-        # data/results/qc/, data/results/assembly/, etc.
         self.output_dir = config.project.output_dir / module_name
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -100,7 +99,6 @@ class BaseModule(ABC):
             # This is what allows the pipeline to resume after a failure.
             # Each subclass defines what "already done" means for its tool:
             #   - QCModule: clean_reads.tsv exists
-            #   - AssemblyModule: final.contigs.fa exists
             #   - TaxonomyModule: metaphlan_profile.tsv exists
             #   - FunctionalModule: pathabundance.tsv exists
             if self._already_done(sample, sample_out):
