@@ -54,15 +54,6 @@ class QCConfig:
     host_genome: Optional[str] = None
 
 @dataclass
-class AssemblyConfig:
-    enabled: bool = True
-    tool: str = "megahit"
-    threads: int = 8
-    memory_gb: int = 12
-    min_contig_length: int = 500
-    megahit_preset: str = "meta-sensitive"
-
-@dataclass
 class TaxonomyConfig:
     enabled: bool = True
     tool: str = "metaphlan3"
@@ -87,7 +78,6 @@ class AutonomyConfig:
     max_iterations: int = 3
     min_score: float = 0.75
     stop_on_pass: bool = True
-
 
 @dataclass
 class TaxonomyAgentConfig:
@@ -148,7 +138,6 @@ class PipelineConfig:
     project: ProjectConfig
     input: InputConfig
     qc: QCConfig
-    assembly: AssemblyConfig
     taxonomy: TaxonomyConfig
     functional: FunctionalConfig
     agents: AgentsConfig
@@ -177,8 +166,6 @@ def load_config(config_path: str | Path = "config/pipeline.yaml") -> PipelineCon
     )
     q = raw.get("qc", {})
     qc = QCConfig(**{k: v for k, v in q.items() if k in QCConfig.__dataclass_fields__})
-    a = raw.get("assembly", {})
-    assembly = AssemblyConfig(**{k: v for k, v in a.items() if k in AssemblyConfig.__dataclass_fields__})
     t = raw.get("taxonomy", {})
     taxonomy = TaxonomyConfig(**{k: v for k, v in t.items() if k in TaxonomyConfig.__dataclass_fields__})
     fn = raw.get("functional", {})
@@ -202,7 +189,7 @@ def load_config(config_path: str | Path = "config/pipeline.yaml") -> PipelineCon
     project.log_dir.mkdir(parents=True, exist_ok=True)
 
     return PipelineConfig(
-        project=project, input=input_cfg, qc=qc, assembly=assembly,
+        project=project, input=input_cfg, qc=qc,
         taxonomy=taxonomy, functional=functional, agents=agents,
         reporting=reporting, resources=resources,
     )
