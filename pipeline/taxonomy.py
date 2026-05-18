@@ -3,8 +3,7 @@
 # Taxonomic Classification module.
 #
 # Biological context:
-#   After assembly, we know the sequences but not who they belong to.
-#   MetaPhlAn4 answers the question: "Who is there?"
+#   MetaPhlAn answers the question: "Who is there?"
 #
 #   It aligns reads against a curated database of clade-specific marker
 #   genes — genes present in single copy across almost all genomes of
@@ -35,9 +34,9 @@ from pipeline.settings import PipelineConfig
 
 class TaxonomyModule(BaseModule):
     """
-    Taxonomic classification module using MetaPhlAn4.
+    Taxonomic classification module using MetaPhlAn.
 
-    Reads clean reads from the QCModule manifest, runs MetaPhlAn4,
+    Reads clean reads from the QCModule manifest, runs MetaPhlAn,
     and produces a taxonomic profile that is passed directly to
     HUMAnN3 in the FunctionalModule.
     """
@@ -57,28 +56,28 @@ class TaxonomyModule(BaseModule):
 
         Steps:
           1. Read clean reads paths from QCModule manifest
-          2. Run MetaPhlAn4 — produces the taxonomic profile
+          2. Run MetaPhlAn — produces the taxonomic profile
           3. Write a simplified summary for the AI reporting agent
         """
         sid = sample["sample_id"]
 
         # ------------------------------------------------------------------
-        # Step 1: Read clean reads manifest (same pattern as AssemblyModule)
+        # Step 1: Read clean reads manifest
         # ------------------------------------------------------------------
         self.logger.info(f"  [{sid}] Reading clean reads manifest...")
         r1, r2 = self._read_clean_manifest(sid)
 
         # ------------------------------------------------------------------
-        # Step 2: Run MetaPhlAn4.
+        # Step 2: Run MetaPhlAn.
         # Produces the taxonomic profile TSV — the main output.
         # Also saves the Bowtie2 alignment file for potential reuse.
         # ------------------------------------------------------------------
-        self.logger.info(f"  [{sid}] Running MetaPhlAn4...")
+        self.logger.info(f"  [{sid}] Running MetaPhlAn...")
         profile_path = self._run_metaphlan(r1, r2, output_dir, sid)
 
         # ------------------------------------------------------------------
         # Step 3: Write a simplified taxonomy summary for the AI agent.
-        # The full MetaPhlAn4 profile has every taxonomic level —
+        # The full MetaPhlAn profile has every taxonomic level —
         # the agent only needs the species-level abundances and
         # the unknown fraction.
         # ------------------------------------------------------------------
@@ -90,8 +89,8 @@ class TaxonomyModule(BaseModule):
         Returns True if taxonomic classification is already complete.
 
         We checkpoint on metaphlan_profile.tsv because:
-          - It is the direct output of MetaPhlAn4
-          - It only exists after MetaPhlAn4 completed successfully
+          - It is the direct output of MetaPhlAn
+          - It only exists after MetaPhlAn completed successfully
           - It is also the file consumed by FunctionalModule (HUMAnN3)
         """
         return (output_dir / "metaphlan_profile.tsv").exists()
@@ -103,10 +102,6 @@ class TaxonomyModule(BaseModule):
     def _read_clean_manifest(self, sid: str) -> tuple[Path, Path | None]:
         """
         Reads the clean_reads.tsv written by QCModule.
-
-        Identical pattern to AssemblyModule — both modules read from QC.
-        This is intentional: both Assembly and Taxonomy need the clean reads,
-        and both get them through the same decoupled manifest mechanism.
 
         Raises
         ------
@@ -145,9 +140,9 @@ class TaxonomyModule(BaseModule):
         self, r1: Path, r2: Path | None, output_dir: Path, sid: str
     ) -> Path:
         """
-        Runs MetaPhlAn4 and returns the path to the taxonomic profile.
+        Runs MetaPhlAn and returns the path to the taxonomic profile.
 
-        MetaPhlAn4 outputs:
+        MetaPhlAn outputs:
           1. metaphlan_profile.tsv  — taxonomic abundances (main output)
           2. metaphlan_bowtie2.bz2  — compressed alignment file
              (saved for potential re-analysis without re-alignment)
@@ -157,11 +152,11 @@ class TaxonomyModule(BaseModule):
           --tax_level           : from config (Species / Genus / Family)
           --unknown_estimation  : report the unclassified fraction explicitly
           --nproc               : number of parallel threads
-          --bowtie2db           : path to the MetaPhlAn4 marker gene database
+          --bowtie2db           : path to the MetaPhlAn marker gene database
           --index latest        : use the most recent database index
 
         Why save the bowtie2 alignment?
-          MetaPhlAn4 aligns reads to marker genes using Bowtie2.
+          MetaPhlAn aligns reads to marker genes using Bowtie2.
           Saving the alignment means that if you want to re-run the
           classification with different parameters, you can skip the
           alignment step (the slowest part) and re-use the saved file.
@@ -174,15 +169,27 @@ class TaxonomyModule(BaseModule):
 
         Returns
         -------
-        Path to the MetaPhlAn4 profile TSV
+        Path to the MetaPhlAn profile TSV
         """
         self._check_tool("metaphlan")
 
         profile_path = output_dir / "metaphlan_profile.tsv"
         bowtie2_path = output_dir / "metaphlan_bowtie2.bz2"
 
+        # Remove bowtie2out files left from previous failed runs
+        # MetaPhlAn3 refuses to run if these exist
+        for bowtie2_tmp in [
+            Path(str(r1) + ".bowtie2out.txt"),
+            Path(str(r2) + ".bowtie2out.txt") if r2 else None,
+        ]:
+            if bowtie2_tmp and bowtie2_tmp.exists():
+                bowtie2_tmp.unlink()
+                self.logger.debug(
+                    f"  [{sid}] Removed leftover bowtie2out: {bowtie2_tmp.name}"
+                )
+
         # Build the input argument
-        # MetaPhlAn4 accepts either a single file or comma-separated pair
+        # MetaPhlAn accepts either a single file or comma-separated pair
         if r2:
             # Paired-end: pass both files as comma-separated string
             input_arg = f"{r1},{r2}"
@@ -194,29 +201,23 @@ class TaxonomyModule(BaseModule):
             "metaphlan",
             input_arg,
             "--input_type", "fastq",
-            "--output_file", str(profile_path),
-            "--bowtie2out", str(bowtie2_path),
+            "--output_file", str(profile_path.resolve()),
+            "--bowtie2out", str(bowtie2_path.resolve()),
             "--bowtie2db", self.tax_cfg.db_path,
-            "--index", "mpa_vJan25_CHOCOPhlAnSGB_202503",
-            # Explicit index name — more reliable than "latest"
-            # which can fail if mpa_latest symlink is missing.
-            # Update this when a new database version is installed.
-            "--tax_level", self.tax_cfg.tax_level[0].lower(),
-            # MetaPhlAn4 uses single-letter codes: s=species, g=genus, f=family
-            # tax_level[0].lower() converts "Species" → "s", "Genus" → "g"
+            "--index", self.tax_cfg.db_index,
+            "--tax_lev", self.tax_cfg.tax_level[0].lower(),
             "--nproc", str(self.tax_cfg.threads),
         ]
 
-        # Add unknown estimation flag if configured
         if self.tax_cfg.unknown_estimation:
-            cmd.append("--unknown_estimation")
+            cmd.append("--unclassified_estimation")
 
         self._run_command(cmd, sid)
 
         # Verify the profile was actually created
         if not profile_path.exists():
             raise FileNotFoundError(
-                f"MetaPhlAn4 finished but profile was not created.\n"
+                f"MetaPhlAn finished but profile was not created.\n"
                 f"Expected at: {profile_path}"
             )
 
@@ -227,7 +228,7 @@ class TaxonomyModule(BaseModule):
 
     def _log_alignment_summary(self, profile_path: Path, sid: str) -> None:
         """
-        Reads the MetaPhlAn4 profile and logs key alignment statistics.
+        Reads the MetaPhlAn profile and logs key alignment statistics.
 
         Specifically logs:
           - The unknown fraction (scientifically important)
@@ -247,10 +248,10 @@ class TaxonomyModule(BaseModule):
                     continue
 
                 parts = line.strip().split("\t")
-                if len(parts) < 2:
+                if len(parts) < 3:
                     continue
-
-                clade, abundance = parts[0], float(parts[1])
+                clade = parts[0]
+                abundance = float(parts[2]) if parts[2] else 0.0
 
                 # UNKNOWN is a special entry — not a real taxon
                 if clade == "UNKNOWN":
@@ -264,7 +265,7 @@ class TaxonomyModule(BaseModule):
         classified_pct = 100.0 - unknown_pct
 
         self.logger.info(
-            f"  [{sid}] MetaPhlAn4 complete — "
+            f"  [{sid}] MetaPhlAn complete — "
             f"classified: {classified_pct:.1f}% | "
             f"unknown: {unknown_pct:.1f}% | "
             f"species detected: {n_species}"
@@ -284,7 +285,7 @@ class TaxonomyModule(BaseModule):
         """
         Writes a simplified taxonomy summary for the AI reporting agent.
 
-        The full MetaPhlAn4 profile contains all taxonomic levels
+        The full  profile contains all taxonomic levels
         (kingdom, phylum, class, order, family, genus, species).
         The agent only needs species-level data and the unknown fraction
         to write a meaningful scientific interpretation.
@@ -307,31 +308,41 @@ class TaxonomyModule(BaseModule):
                     continue
 
                 parts = line.strip().split("\t")
-                if len(parts) < 2:
+
+                if len(parts) < 3:
                     continue
 
-                clade, abundance = parts[0], float(parts[1])
+                clade = parts[0]
+
+                try:
+                    abundance = float(parts[2]) if parts[2] else 0.0
+                except ValueError:
+                    continue
 
                 # Handle UNKNOWN separately — always include it
-                if clade == "UNKNOWN":
+                if clade in ("UNKNOWN", "UNCLASSIFIED"):
                     unknown_entry = ("unknown", "UNKNOWN", abundance)
                     continue
 
                 # Extract only species-level entries
-                # MetaPhlAn4 uses "|s__" as the species-level separator
-                if "|s__" in clade:
+                # MetaPhlAn uses "|s__" as the species-level separator and "|t__" for strains
+                if "|s__" in clade and "|t__" not in clade:
                     # Extract just the species name from the full lineage
                     # "k__Bacteria|...|s__Lactobacillus_acidophilus"
                     # becomes "s__Lactobacillus_acidophilus"
                     species_name = clade.split("|")[-1]
-                    entries.append(("species", species_name, abundance))
+
+                    if "t__" not in species_name:
+                        entries.append(("species", species_name, abundance))
 
         # Sort by abundance descending — dominant species first
         entries.sort(key=lambda x: x[2], reverse=True)
 
         # Add UNKNOWN at the end (after all classified species)
-        if unknown_entry:
+        if unknown_entry is not None:
             entries.append(unknown_entry)
+        else:
+            entries.append(("unknown", "UNKNOWN", 0.0))
 
         # Write summary TSV
         summary_path = output_dir / "taxonomy_summary.tsv"
