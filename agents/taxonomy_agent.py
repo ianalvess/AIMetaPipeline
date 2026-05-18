@@ -9,7 +9,7 @@
 #
 # This agent adds only what is specific to taxonomy:
 #   - Scientific persona as a microbial ecologist
-#   - Structured formatting of MetaPhlAn4 output
+#   - Structured formatting of MetaPhlAn output
 #   - Goal criteria from pipeline.yaml
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from pipeline.settings import AgentsConfig, TaxonomyAgentConfig
 
 class TaxonomyAgent(BaseAgent):
     """
-    Autonomous agent for interpreting MetaPhlAn4 taxonomic profiles.
+    Autonomous agent for interpreting MetaPhlAn taxonomic profiles.
 
     Reads taxonomy_summary.tsv produced by TaxonomyModule and generates
     a scientific interpretation of the microbial community structure.
@@ -96,7 +96,7 @@ class TaxonomyAgent(BaseAgent):
             where this data comes from
         """
         return """You are an expert microbial ecologist specialising in metagenomics.
-You interpret taxonomic community profiles produced by MetaPhlAn4.
+You interpret taxonomic community profiles produced by MetaPhlAn.
 
 Your interpretations are:
   - Concise and scientifically rigorous
@@ -142,7 +142,7 @@ If no alerts exist, omit the Alerts section entirely."""
         table_lines.append("-" * 63)
 
         for rank, (species, abundance) in enumerate(species_rows, start=1):
-            # Clean the MetaPhlAn4 prefix "s__" for readability
+            # Clean the MetaPhlAn prefix "s__" for readability
             # "s__Lactobacillus_acidophilus" → "Lactobacillus acidophilus"
             clean_name = (
                 species
@@ -235,6 +235,9 @@ pathogenic or clinically relevant potential."""
                 if rank == "unknown":
                     unknown_pct = abundance
                 elif rank == "species":
+
+                    if "t__" in clade or "SGB" in clade:
+                        continue
                     species_rows.append((clade, abundance))
 
         # Apply top_n_taxa limit from config
