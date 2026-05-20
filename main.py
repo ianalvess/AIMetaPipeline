@@ -35,7 +35,7 @@ from pipeline.settings import load_config, PipelineConfig
 # ALL AVAILABLE STEPS — in execution order
 # =============================================================================
 
-ALL_STEPS = ["qc", "assembly", "taxonomy", "functional", "agents", "report"]
+ALL_STEPS = ["qc", "taxonomy", "functional", "agents", "report"]
 
 
 # =============================================================================
@@ -51,13 +51,6 @@ def run_qc(config: PipelineConfig, sample_filter: str | None) -> None:
     """Runs the Quality Control step — FastQC + Trimmomatic."""
     from pipeline.qc import QCModule
     QCModule(config).run(sample_filter=sample_filter)
-
-
-def run_assembly(config: PipelineConfig, sample_filter: str | None) -> None:
-    """Runs the metagenomic assembly step — MEGAHIT."""
-    from pipeline.assembly import AssemblyModule
-    AssemblyModule(config).run(sample_filter=sample_filter)
-
 
 def run_taxonomy(config: PipelineConfig, sample_filter: str | None) -> None:
     """Runs taxonomic classification — MetaPhlAn4."""
@@ -90,7 +83,6 @@ def run_agents_and_report(
 # Maps step names to their runner functions
 STEP_RUNNERS = {
     "qc":         run_qc,
-    "assembly":   run_assembly,
     "taxonomy":   run_taxonomy,
     "functional": run_functional,
     "agents":     run_agents_and_report,
@@ -151,7 +143,7 @@ def run_pipeline(
 
     for step in unique_steps:
         # Check if this step is enabled in config
-        # (assembly and functional can be disabled via pipeline.yaml)
+        # (functional can be disabled via pipeline.yaml)
         if not _step_is_enabled(step, config):
             logger.info(f"[{step}] Skipped — disabled in config.")
             continue
@@ -226,7 +218,6 @@ def _step_is_enabled(step: str, config: PipelineConfig) -> bool:
     Checks if a step is enabled in pipeline.yaml.
 
     Steps that can be disabled:
-      - assembly  : assembly.enabled: false
       - functional: functional.enabled: false
       - qc        : qc.enabled: false
       - taxonomy  : taxonomy.enabled: false
@@ -235,7 +226,6 @@ def _step_is_enabled(step: str, config: PipelineConfig) -> bool:
     """
     enabled_map = {
         "qc":         config.qc.enabled,
-        "assembly":   config.assembly.enabled,
         "taxonomy":   config.taxonomy.enabled,
         "functional": config.functional.enabled,
         "agents":     True,
@@ -259,7 +249,7 @@ def parse_args() -> argparse.Namespace:
         prog="metagenomics-pipeline",
         description=(
             "Automated metagenomics pipeline with local AI agents.\n"
-            "Runs QC, assembly, taxonomy, functional annotation,\n"
+            "Runs Qc, taxonomy, functional annotation,\n"
             "AI interpretation, and scientific report generation."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -273,7 +263,6 @@ Examples:
 
 Available steps (in execution order):
   qc          FastQC + Trimmomatic
-  assembly    MEGAHIT metagenomic assembler
   taxonomy    MetaPhlAn4 taxonomic classification
   functional  HUMAnN3 functional annotation
   agents      AI interpretation (Ollama local model)
