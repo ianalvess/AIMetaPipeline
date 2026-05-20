@@ -1,0 +1,2 @@
+sample_id	R1	R2	condition	replicate	metadata
+SRR2726667	data/raw/SRR2726667_1.fastq.gz	data/raw/SRR2726667_2.fastq.gz	test	1	{}
