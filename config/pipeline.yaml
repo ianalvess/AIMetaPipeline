@@ -49,8 +49,8 @@ agents:
   ollama_host: "http://localhost:11434"
   model: "deepseek-r1:8b"
   temperature: 0.1
-  max_tokens: 2048
-  context_window: 8192
+  max_tokens: 4096
+  context_window: 6144
   gpu_layers: 35
 
   # Autonomous loop settings
