@@ -1,17 +1,16 @@
 # tests/test_pipeline_modules.py
 # -------------------------------
-# Tests for QC, Assembly, Taxonomy, and Functional modules.
+# Tests for QC, Taxonomy, and Functional modules.
 #
 # What we test:
 #   - Checkpoint logic (_already_done)
 #   - Manifest reading and writing
-#   - FASTA filtering and N50 calculation
 #   - MetaPhlAn4 profile parsing
 #   - HUMAnN3 dual-threshold filtering
 #   - Error handling for missing input files
 #
 # What we do NOT test:
-#   - External tools (FastQC, Trimmomatic, MEGAHIT, MetaPhlAn4, HUMAnN3)
+#   - External tools (FastQC, Trimmomatic, MetaPhlAn4, HUMAnN3)
 #   - These require real installations and are tested by their authors
 
 import csv
@@ -57,7 +56,7 @@ class TestQCModule:
     def test_write_clean_manifest_paired_end(self, config, tmp_path):
         """
         Manifest is correctly written for paired-end samples.
-        AssemblyModule and TaxonomyModule read this file.
+        TaxonomyModule read this file.
         """
         from pipeline.qc import QCModule
         qc = QCModule(config)
@@ -140,167 +139,6 @@ class TestQCModule:
         # python3 is always available — should not raise
         qc._check_tool("python3")
 
-
-# =============================================================================
-# ASSEMBLY MODULE
-# =============================================================================
-
-class TestAssemblyModule:
-    """Tests for pipeline/assembly.py"""
-
-    def test_already_done_false(self, config, tmp_path):
-        """Returns False when final.contigs.fa does not exist."""
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-        sample = {"sample_id": "sample_001"}
-        output_dir = tmp_path / "asm_out"
-        output_dir.mkdir()
-
-        assert asm._already_done(sample, output_dir) is False
-
-    def test_already_done_true(self, config, tmp_path):
-        """Returns True when final.contigs.fa exists."""
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-        sample = {"sample_id": "sample_001"}
-        output_dir = tmp_path / "asm_out"
-        output_dir.mkdir()
-        (output_dir / "final.contigs.fa").touch()
-
-        assert asm._already_done(sample, output_dir) is True
-
-    def test_filter_keeps_long_contigs(self, config, tmp_path):
-        """Contigs at or above min_contig_length (500bp) are kept."""
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-
-        raw = tmp_path / "raw.fa"
-        filtered = tmp_path / "filtered.fa"
-        raw.write_text(
-            ">contig1\n" + "A" * 800 + "\n"
-            ">contig2\n" + "T" * 600 + "\n"
-            ">contig3\n" + "G" * 500 + "\n"   # exactly at threshold — kept
-        )
-
-        n_total, n_kept = asm._filter_contigs(raw, filtered, "sample_001")
-
-        assert n_total == 3
-        assert n_kept == 3
-
-    def test_filter_discards_short_contigs(self, config, tmp_path):
-        """Contigs below min_contig_length (500bp) are discarded."""
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-
-        raw = tmp_path / "raw.fa"
-        filtered = tmp_path / "filtered.fa"
-        raw.write_text(
-            ">contig1\n" + "A" * 800 + "\n"
-            ">contig2\n" + "T" * 300 + "\n"   # below threshold — discarded
-            ">contig3\n" + "G" * 100 + "\n"   # below threshold — discarded
-        )
-
-        n_total, n_kept = asm._filter_contigs(raw, filtered, "sample_001")
-
-        assert n_total == 3
-        assert n_kept == 1
-
-    def test_filter_handles_multiline_fasta(self, config, tmp_path):
-        """
-        FASTA sequences split across multiple lines are correctly assembled.
-        The total length is the sum of all lines — not just the first line.
-        """
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-
-        raw = tmp_path / "raw.fa"
-        filtered = tmp_path / "filtered.fa"
-
-        # 600bp sequence split across 3 lines of 200bp each
-        raw.write_text(
-            ">contig1 multiline_sequence\n"
-            + "A" * 200 + "\n"
-            + "T" * 200 + "\n"
-            + "G" * 200 + "\n"
-        )
-
-        n_total, n_kept = asm._filter_contigs(raw, filtered, "sample_001")
-
-        assert n_total == 1
-        assert n_kept == 1
-
-    def test_filter_last_contig_not_lost(self, config, tmp_path):
-        """
-        The LAST contig in the file is not silently dropped.
-
-        This is a classic off-by-one bug — the loop only writes a contig
-        when it sees the NEXT header. The last contig has no next header,
-        so it must be written explicitly after the loop ends.
-        """
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-
-        raw = tmp_path / "raw.fa"
-        filtered = tmp_path / "filtered.fa"
-        raw.write_text(
-            ">contig1\n" + "A" * 600 + "\n"
-            ">contig2\n" + "T" * 700 + "\n"   # last contig — must not be lost
-        )
-
-        n_total, n_kept = asm._filter_contigs(raw, filtered, "sample_001")
-
-        assert n_total == 2
-        assert n_kept == 2
-
-    def test_n50_calculation_correct(self, config, tmp_path):
-        """
-        N50 is correctly computed from the filtered FASTA.
-
-        Example:
-          Contig lengths (sorted desc): [5000, 3000, 2000, 1000, 500]
-          Total = 11500 bp, half = 5750 bp
-          Cumulative sum: 5000 → 8000 (passes 5750 at contig of 3000bp)
-          N50 = 3000 bp
-        """
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-
-        fasta = tmp_path / "contigs.fa"
-        fasta.write_text(
-            ">c1\n" + "A" * 5000 + "\n"
-            ">c2\n" + "T" * 3000 + "\n"
-            ">c3\n" + "G" * 2000 + "\n"
-            ">c4\n" + "C" * 1000 + "\n"
-            ">c5\n" + "A" * 500  + "\n"
-        )
-
-        stats_dir = tmp_path / "stats"
-        stats_dir.mkdir()
-        asm._write_assembly_stats(fasta, stats_dir, "sample_001", 5, 5)
-
-        stats = {}
-        with open(stats_dir / "assembly_stats.tsv") as f:
-            reader = csv.DictReader(f, delimiter="\t")
-            for row in reader:
-                stats[row["metric"]] = row["value"]
-
-        assert stats["n50_bp"] == "3000"
-        assert stats["total_length_bp"] == "11500"
-        assert stats["longest_contig_bp"] == "5000"
-        assert stats["contigs_kept"] == "5"
-
-    def test_read_manifest_raises_if_qc_not_run(self, config):
-        """
-        FileNotFoundError with a helpful message when QC has not been run.
-        The message tells the user exactly which command to run.
-        """
-        from pipeline.assembly import AssemblyModule
-        asm = AssemblyModule(config)
-
-        with pytest.raises(FileNotFoundError, match="Clean reads manifest not found"):
-            asm._read_clean_manifest("sample_nonexistent")
-
-
 # =============================================================================
 # TAXONOMY MODULE
 # =============================================================================
@@ -340,9 +178,9 @@ class TestTaxonomyModule:
         profile = tmp_path / "metaphlan_profile.tsv"
         profile.write_text(
             "# MetaPhlAn4\n"
-            "k__Bacteria|p__Bacteroidetes|s__Bacteroides_fragilis\t18.72\n"
-            "k__Bacteria|p__Firmicutes|s__Lactobacillus_acidophilus\t23.45\n"
-            "UNKNOWN\t31.20\n"
+            "k__Bacteria|p__Bacteroidetes|s__Bacteroides_fragilis\t9999\t18.72\n"
+            "k__Bacteria|p__Firmicutes|s__Lactobacillus_acidophilus\t9999\t23.45\n"
+            "UNKNOWN\t0000\t31.20\n"
         )
         output_dir = tmp_path / "tax_out"
         output_dir.mkdir()
@@ -396,11 +234,11 @@ class TestTaxonomyModule:
 
         profile = tmp_path / "profile.tsv"
         profile.write_text(
-            "k__Bacteria\t100.0\n"                                    # kingdom — skip
-            "k__Bacteria|p__Firmicutes\t60.0\n"                       # phylum — skip
-            "k__Bacteria|p__Firmicutes|g__Lactobacillus\t30.0\n"      # genus — skip
-            "k__Bacteria|p__Firmicutes|s__Lactobacillus_acidophilus\t23.45\n"  # species — keep
-            "UNKNOWN\t40.0\n"
+            "k__Bacteria\t9999\t100.0\n"  # kingdom — skip
+            "k__Bacteria|p__Firmicutes\t9999\t60.0\n"  # phylum — skip
+            "k__Bacteria|p__Firmicutes|g__Lactobacillus\t9999\t30.0\n"  # genus — skip
+            "k__Bacteria|p__Firmicutes|s__Lactobacillus_acidophilus\t9999\t23.45\n"  # species — keep
+            "UNKNOWN\t0000\t40.0\n"
         )
         output_dir = tmp_path / "out"
         output_dir.mkdir()
@@ -427,8 +265,8 @@ class TestTaxonomyModule:
         profile.write_text(
             "# MetaPhlAn4 version 4.1.1\n"
             "# Database: mpa_vJan25\n"
-            "k__Bacteria|p__Firmicutes|s__Lactobacillus_acidophilus\t23.45\n"
-            "UNKNOWN\t31.20\n"
+            "k__Bacteria|p__Firmicutes|s__Lactobacillus_acidophilus\t9999\t23.45\n"
+            "UNKNOWN\t0000\t31.20\n"
         )
         output_dir = tmp_path / "out"
         output_dir.mkdir()
@@ -634,5 +472,5 @@ class TestFunctionalModule:
         from pipeline.functional import FunctionalModule
         func = FunctionalModule(config)
 
-        with pytest.raises(FileNotFoundError, match="MetaPhlAn4 profile not found"):
+        with pytest.raises(FileNotFoundError, match="MetaPhlAn profile not found"):
             func._get_metaphlan_profile("sample_nonexistent")

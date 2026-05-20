@@ -59,14 +59,6 @@ qc:
   adapters: "TruSeq3-PE.fa"
   host_genome: null
 
-assembly:
-  enabled: true
-  tool: "megahit"
-  threads: 4
-  memory_gb: 8
-  min_contig_length: 500
-  megahit_preset: "meta-sensitive"
-
 taxonomy:
   enabled: true
   tool: "metaphlan4"
@@ -202,28 +194,6 @@ def functional_summary(tmp_path) -> Path:
         encoding="utf-8",
     )
     return summary
-
-
-@pytest.fixture
-def assembly_stats(tmp_path) -> Path:
-    """Creates a realistic assembly_stats.tsv for testing."""
-    asm_dir = tmp_path / "data" / "results" / "assembly" / "sample_001"
-    asm_dir.mkdir(parents=True)
-    stats = asm_dir / "assembly_stats.tsv"
-
-    stats.write_text(
-        "metric\tvalue\n"
-        "sample_id\tsample_001\n"
-        "contigs_total\t1800\n"
-        "contigs_kept\t1423\n"
-        "total_length_bp\t4523100\n"
-        "n50_bp\t12450\n"
-        "longest_contig_bp\t98320\n"
-        "min_contig_length_filter\t500\n",
-        encoding="utf-8",
-    )
-    return stats
-
 
 # =============================================================================
 # OLLAMA MOCK FIXTURE

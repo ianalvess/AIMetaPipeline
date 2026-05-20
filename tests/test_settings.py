@@ -228,8 +228,8 @@ class TestLogger:
         log_dir = str(tmp_path / "logs")
 
         logger_qc  = get_logger("QCModule",  log_dir)
-        logger_asm = get_logger("AssemblyModule", log_dir)
+        logger_tax = get_logger("TaxonomyModule", log_dir)
 
-        assert logger_qc is not logger_asm
+        assert logger_qc is not logger_tax
         assert logger_qc.name == "QCModule"
-        assert logger_asm.name == "AssemblyModule"
+        assert logger_tax.name == "TaxonomyModule"
