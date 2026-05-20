@@ -113,8 +113,8 @@ class AgentsConfig:
     ollama_host: str = "http://localhost:11434"
     model: str = "deepseek-r1:8b"
     temperature: float = 0.1
-    max_tokens: int = 2048
-    context_window: int = 8192
+    max_tokens: int = 4096
+    context_window: int = 6144
     gpu_layers: int = 35
     autonomy: AutonomyConfig = field(default_factory=AutonomyConfig)
     taxonomy_agent: TaxonomyAgentConfig = field(default_factory=TaxonomyAgentConfig)
