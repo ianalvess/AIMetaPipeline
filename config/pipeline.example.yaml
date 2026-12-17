@@ -15,19 +15,19 @@ input:
 
 qc:
   enabled: true
-  tool: "trimmomatic"
+  tool: "kneaddata"
   threads: 8
   min_length: 50
   leading_quality: 3
   trailing_quality: 3
   sliding_window: "4:15"
-  adapters: "TruSeq3-PE.fa"
-  host_genome: null
+  adapters: "${CONDA_PREFIX}/share/trimmomatic/adapters/TruSeq3-PE.fa"
+  host_genome: "databases/kneaddata/human"  # Bowtie2 database directory
 
 taxonomy:
   enabled: true
   tool: "metaphlan"
-  db_path: "/home/ian_machado/databases/metaphlan"
+  db_path: "databases/metaphlan"
   db_index: "mpa_vJun23_CHOCOPhlAnSGB_202307"
   threads: 8
   tax_level: "All"
@@ -37,8 +37,8 @@ taxonomy:
 functional:
   enabled: true
   tool: "humann"
-  protein_db: "/home/ian_machado/databases/humann/uniref/uniref90_201901b_ec_filtered"
-  nucleotide_db: "/home/ian_machado/databases/humann/chocophlan"
+  protein_db: "databases/humann/uniref/uniref90_201901b_ec_filtered"
+  nucleotide_db: "databases/humann/chocophlan"
   threads: 8
   annotation:
     kegg: true

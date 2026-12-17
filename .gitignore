@@ -66,3 +66,10 @@ Thumbs.db           # Windows
 *.fq
 *.fastq.gz
 *.fq.gz
+config/pipeline.yaml
+config/pipeline_external.yaml
+run_*.out
+ollama.out
+kneaddata.patch
+Miniconda3-latest-Linux-x86_64.sh
+config/samples.tsv.bak
