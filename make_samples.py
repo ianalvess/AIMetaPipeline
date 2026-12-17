@@ -4,6 +4,8 @@ import shutil
 import sys
 from pathlib import Path
 
+if len(sys.argv) != 2 or not Path(sys.argv[1]).is_dir():
+    sys.exit("Usage: python make_samples.py /path/to/fastq_folder")
 source = Path(sys.argv[1])
 raw = Path("data/raw")
 sheet = Path("config/samples.tsv")
