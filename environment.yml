@@ -32,6 +32,8 @@ dependencies:
   - metaphlan=4.1.1         # taxonomic classification (marker gene-based)
   - biobakery::humann=3.9=py_0               # functional annotation (pathway abundance)
   - bowtie2=2.5.3            # short read aligner (MetaPhlAn4 dependency)
+  - diamond=2.1.10
+  - glpk
   - samtools=1.19            # SAM/BAM file manipulation
 
   # ---------------------------------------------------------------------------

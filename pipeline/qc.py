@@ -3,7 +3,7 @@
 # Quality Control module (KneadData).
 #
 # Tool flow per sample:
-#   raw R1/R2 -> FastQC -> Trimmomatic -> Bowtie2 (host removal) -> FastQC
+#   raw R1/R2 -> KneadData (FastQC, Trimmomatic, Bowtie2, FastQC)
 #   -> clean_reads.tsv
 
 from __future__ import annotations

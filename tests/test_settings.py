@@ -38,7 +38,7 @@ class TestLoadConfig:
     def test_qc_section(self, config):
         """QC configuration is correctly parsed."""
         assert config.qc.enabled is True
-        assert config.qc.tool == "trimmomatic"
+        assert config.qc.tool == "kneaddata"
         assert config.qc.threads == 4
         assert config.qc.min_length == 50
         assert config.qc.leading_quality == 3

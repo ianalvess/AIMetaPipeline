@@ -44,7 +44,7 @@ class InputConfig:
 @dataclass
 class QCConfig:
     enabled: bool = True
-    tool: str = "trimmomatic"
+    tool: str = "kneaddata"
     threads: int = 8
     min_length: int = 50
     leading_quality: int = 3

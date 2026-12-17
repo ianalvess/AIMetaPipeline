@@ -50,7 +50,7 @@ input:
 
 qc:
   enabled: true
-  tool: "trimmomatic"
+  tool: "kneaddata"
   threads: 4
   min_length: 50
   leading_quality: 3
