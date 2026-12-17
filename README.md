@@ -3,7 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.10-blue)
 ![OS](https://img.shields.io/badge/platform-linux%20%7C%20wsl2-green)
 ![License](https://img.shields.io/badge/license-MIT-purple)
-![QC](https://img.shields.io/badge/QC-FastQC%20%7C%20fastp-red)
+![QC](https://img.shields.io/badge/QC-KneadData-red)
 ![MetaPhlAn4](https://img.shields.io/badge/MetaPhlAn4-v4.0+-darkgoldenrod)
 ![HUMAnN3](https://img.shields.io/badge/HUMAnN3-v3.0+-coral)
 ![Agents](https://img.shields.io/badge/AI_Agents-Integrated-6f42c1)
@@ -92,6 +92,12 @@ humann_databases --download chocophlan full ~/databases/chocophlan
 humann_databases --download uniref uniref90_ec_filtered_diamond ~/databases/uniref90_ec_filtered_diamond
 ```
 
+Human reference database (required by the QC step):
+
+```bash
+kneaddata_database --download human_genome bowtie2 ~/databases/kneaddata/human
+```
+
 #### 5. Configure the pipeline
 
 Edit `config/pipeline.yaml` with your actual paths:
@@ -143,7 +149,7 @@ FASTQ → QC → Taxonomy ──┐
 
 | Layer | Tools | Description |
 |---|---|---|
-| QC | FastQC + Trimmomatic | Read quality control and adapter trimming |
+| QC | KneadData (FastQC, Trimmomatic, Bowtie2) | Quality control, trimming and human read removal |
 | Taxonomy | MetaPhlAn4 | "Who is there?" |
 | Functional | HUMAnN3 | "What are they doing?" |
 | AI | DeepSeek-R1:8b via Ollama | Autonomous local scientific interpretation |
@@ -187,7 +193,7 @@ metagenomics-pipeline/
 │   ├── settings.py          ← typed dataclass configuration loader
 │   ├── logger.py            ← centralised dual-handler logging
 │   ├── base_module.py       ← abstract base class (checkpointing, CLI)
-│   ├── qc.py                ← FastQC + Trimmomatic
+│   ├── qc.py                ← KneadData
 │   ├── taxonomy.py          ← MetaPhlAn4 + profile parsing
 │   └── functional.py        ← HUMAnN3 + dual-threshold filtering
 ├── agents/

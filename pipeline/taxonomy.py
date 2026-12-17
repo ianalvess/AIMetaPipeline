@@ -254,12 +254,12 @@ class TaxonomyModule(BaseModule):
                 abundance = float(parts[2]) if parts[2] else 0.0
 
                 # UNKNOWN is a special entry — not a real taxon
-                if clade == "UNKNOWN":
+                if clade in ("UNKNOWN", "UNCLASSIFIED"):
                     unknown_pct = abundance
                     continue
 
                 # Count only species-level entries (contain "|s__")
-                if "|s__" in clade:
+                if "|s__" in clade and "|t__" not in clade:
                     n_species += 1
 
         classified_pct = 100.0 - unknown_pct

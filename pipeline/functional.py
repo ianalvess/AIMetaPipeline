@@ -68,7 +68,7 @@ class FunctionalModule(BaseModule):
         # Step 1: Read clean reads manifest (same pattern as other modules)
         # ------------------------------------------------------------------
         self.logger.info(f"  [{sid}] Reading clean reads manifest...")
-        r1, r2 = self._read_clean_manifest(sid)
+        reads = self._read_clean_manifest(sid)
 
         # ------------------------------------------------------------------
         # Step 2: Read the MetaPhlAn profile from TaxonomyModule.
@@ -83,7 +83,7 @@ class FunctionalModule(BaseModule):
         # HUMAnN3 produces 3 output files — we use all three.
         # ------------------------------------------------------------------
         self.logger.info(f"  [{sid}] Running HUMAnN3...")
-        self._run_humann3(r1, r2, metaphlan_profile, output_dir, sid)
+        self._run_humann3(reads, metaphlan_profile, output_dir, sid)
 
         # ------------------------------------------------------------------
         # Step 4: Write simplified functional summary for the AI agent.
@@ -107,7 +107,7 @@ class FunctionalModule(BaseModule):
     # PRIVATE METHODS
     # ==========================================================================
 
-    def _read_clean_manifest(self, sid: str) -> tuple[Path, Path | None]:
+    def _read_clean_manifest(self, sid: str) -> Path:
         """
         Reads the clean_reads.tsv written by QCModule.
         Same pattern used by TaxonomyModule.
@@ -130,15 +130,11 @@ class FunctionalModule(BaseModule):
             reader = csv.DictReader(f, delimiter="\t")
             row = next(reader)
 
-        r1 = Path(row["R1"])
-        r2 = Path(row["R2"]) if row.get("R2") else None
+        reads = Path(row["merged"])
+        if not reads.exists():
+            raise FileNotFoundError(f"Clean reads not found: {reads}")
 
-        if not r1.exists():
-            raise FileNotFoundError(f"Clean R1 not found: {r1}")
-        if r2 and not r2.exists():
-            raise FileNotFoundError(f"Clean R2 not found: {r2}")
-
-        return r1, r2
+        return reads
 
     def _get_metaphlan_profile(self, sid: str) -> Path:
         """
@@ -176,8 +172,7 @@ class FunctionalModule(BaseModule):
 
     def _run_humann3(
         self,
-        r1: Path,
-        r2: Path | None,
+        reads: Path,
         metaphlan_profile: Path,
         output_dir: Path,
         sid: str,
@@ -199,22 +194,16 @@ class FunctionalModule(BaseModule):
           pathcoverage.tsv   : fraction of each pathway present (0.0 to 1.0)
 
         Key parameters:
-          --input             : reads input (R1 only — HUMAnN3 handles paired)
+          --input             : merged clean reads (R1 + R2 + orphans)
           --output            : output directory
           --taxonomic-profile : MetaPhlAn profile (the integration point)
           --nucleotide-database: ChocoPhlAn database path
           --protein-database  : UniRef90 database path
           --threads           : parallel threads
 
-        Why only pass R1 to HUMAnN3?
-          HUMAnN3 is designed to receive concatenated reads or R1 only.
-          For paired-end data, the standard approach is to concatenate
-          R1 and R2 into a single file, or pass R1 only. Passing R1 only
-          is faster and generally sufficient for community-level profiling.
-
         Parameters
         ----------
-        r1, r2           : clean reads paths
+        reads            : merged clean reads
         metaphlan_profile: path to MetaPhlAn TSV profile
         output_dir       : data/results/functional/<sample_id>/
         sid              : sample ID for logging
@@ -223,7 +212,7 @@ class FunctionalModule(BaseModule):
 
         cmd = [
             "humann",
-            "--input", str(r1.resolve()),
+            "--input", str(reads.resolve()),
             "--output", str(output_dir.resolve()),
             "--taxonomic-profile", str(metaphlan_profile.resolve()),
             "--nucleotide-database", self.func_cfg.nucleotide_db,

@@ -28,8 +28,9 @@ dependencies:
   # ---------------------------------------------------------------------------
   - fastqc=0.12.1           # read quality reports
   - trimmomatic=0.39         # adapter trimming + quality filtering
+  - kneaddata=0.12.4         # trimming + host read removal
   - metaphlan=4.1.1         # taxonomic classification (marker gene-based)
-  - humann=3.9               # functional annotation (pathway abundance)
+  - biobakery::humann=3.9=py_0               # functional annotation (pathway abundance)
   - bowtie2=2.5.3            # short read aligner (MetaPhlAn4 dependency)
   - samtools=1.19            # SAM/BAM file manipulation
 

@@ -48,7 +48,7 @@ ALL_STEPS = ["qc", "taxonomy", "functional", "agents", "report"]
 #   - If a step is skipped, its dependencies are never imported
 
 def run_qc(config: PipelineConfig, sample_filter: str | None) -> None:
-    """Runs the Quality Control step — FastQC + Trimmomatic."""
+    """Runs the Quality Control step — KneadData."""
     from pipeline.qc import QCModule
     QCModule(config).run(sample_filter=sample_filter)
 
@@ -262,7 +262,7 @@ Examples:
   python main.py --config config/soil_project.yaml
 
 Available steps (in execution order):
-  qc          FastQC + Trimmomatic
+  qc          KneadData (FastQC, Trimmomatic, Bowtie2)
   taxonomy    MetaPhlAn4 taxonomic classification
   functional  HUMAnN3 functional annotation
   agents      AI interpretation (Ollama local model)
